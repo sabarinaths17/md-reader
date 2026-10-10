@@ -26,6 +26,19 @@ export default function App() {
   const [mode, setMode] = useState('split')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark')
+  const [zoom, setZoom] = useState(() => {
+    const saved = parseInt(localStorage.getItem('zoom'), 10)
+    return (saved >= 70 && saved <= 200) ? saved : 100
+  })
+  const [previewWidth, setPreviewWidth] = useState(() => {
+    const s = parseInt(localStorage.getItem('previewWidth'), 10)
+    if (isNaN(s)) return 700
+    if (s === 0) return 1440           // migrate old "full" value
+    return Math.max(400, Math.min(1440, s))
+  })
+  const [pageView, setPageView] = useState(() => localStorage.getItem('pageView') === 'true')
+  const [focusMode, setFocusMode] = useState(false)
+  const [focusSidebarOpen, setFocusSidebarOpen] = useState(false)
 
   const activeTab = tabs.find(t => t.id === activeTabId) ?? null
 
@@ -75,10 +88,14 @@ export default function App() {
 
   const selectFile = async (filePath) => {
     const existing = tabs.find(t => t.id === filePath)
-    if (existing) {
+    if (existing) { setActiveTabId(filePath); return }
+
+    if (filePath.toLowerCase().endsWith('.pdf')) {
+      setTabs(prev => [...prev, { id: filePath, filePath, content: filePath, savedContent: filePath }])
       setActiveTabId(filePath)
       return
     }
+
     const text = await platformReadFile(filePath)
     if (text !== null) {
       setTabs(prev => [...prev, { id: filePath, filePath, content: text, savedContent: text }])
@@ -185,6 +202,14 @@ export default function App() {
 
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark')
 
+  useEffect(() => { localStorage.setItem('zoom', zoom) }, [zoom])
+  useEffect(() => { localStorage.setItem('previewWidth', previewWidth) }, [previewWidth])
+  useEffect(() => { localStorage.setItem('pageView', pageView) }, [pageView])
+
+  const zoomIn    = useCallback(() => setZoom(z => Math.min(200, z + 10)), [])
+  const zoomOut   = useCallback(() => setZoom(z => Math.max(70,  z - 10)), [])
+  const resetZoom = useCallback(() => setZoom(100), [])
+
   useEffect(() => {
     const handle = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -199,10 +224,41 @@ export default function App() {
         e.preventDefault()
         windowControls.fullscreen()
       }
+      if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+        e.preventDefault()
+        zoomIn()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+        e.preventDefault()
+        zoomOut()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+        e.preventDefault()
+        resetZoom()
+      }
+      // Tab switching
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'Tab') {
+        e.preventDefault()
+        if (tabs.length > 1) {
+          const idx = tabs.findIndex(t => t.id === activeTabId)
+          setActiveTabId(tabs[(idx + 1) % tabs.length].id)
+        }
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Escape') {
+        e.preventDefault()
+        if (tabs.length > 1) {
+          const idx = tabs.findIndex(t => t.id === activeTabId)
+          setActiveTabId(tabs[(idx - 1 + tabs.length) % tabs.length].id)
+        }
+      }
+      if (e.key === 'Escape' && focusMode) {
+        setFocusMode(false)
+        setFocusSidebarOpen(false)
+      }
     }
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
-  }, [saveFile, closeTab, activeTabId])
+  }, [saveFile, closeTab, activeTabId, zoomIn, zoomOut, resetZoom, tabs, focusMode])
 
   const fileName = activeTab
     ? activeTab.filePath
@@ -211,7 +267,9 @@ export default function App() {
     : null
 
   const fileExt = fileName ? fileName.split('.').pop().toLowerCase() : ''
-  const fileType = ['html', 'htm'].includes(fileExt) ? 'html' : 'markdown'
+  const fileType = ['html', 'htm'].includes(fileExt) ? 'html'
+    : fileExt === 'pdf' ? 'pdf'
+    : 'markdown'
   const isDirty = activeTab
     ? activeTab.filePath === null || activeTab.content !== activeTab.savedContent
     : false
@@ -220,10 +278,52 @@ export default function App() {
   const showEmptyFolderOpen = !activeTab && !folder
 
   return (
-    <div className="app">
+    <div className={`app${focusMode ? ' focus-mode' : ''}`}>
+      {focusMode && (
+        <>
+          <button
+            className="focus-btn focus-btn-left"
+            onClick={() => setFocusSidebarOpen(v => !v)}
+            title="Files"
+          >
+            <svg width="14" height="12" viewBox="0 0 15 12" fill="currentColor">
+              <rect y="0" width="15" height="1.5" rx="0.75"/>
+              <rect y="5.25" width="15" height="1.5" rx="0.75"/>
+              <rect y="10.5" width="15" height="1.5" rx="0.75"/>
+            </svg>
+          </button>
+          <button
+            className="focus-btn focus-btn-close"
+            onClick={() => { setFocusMode(false); setFocusSidebarOpen(false) }}
+            title="Exit focus mode (Esc)"
+          >
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <line x1="1" y1="1" x2="10" y2="10"/><line x1="10" y1="1" x2="1" y2="10"/>
+            </svg>
+          </button>
+          {focusSidebarOpen && (
+            <>
+              <div className="focus-sidebar-overlay">
+                <Sidebar
+                  folder={folder}
+                  fileTree={fileTree}
+                  currentFile={activeTab?.filePath ?? null}
+                  onSelectFile={(p) => { selectFile(p); setFocusSidebarOpen(false) }}
+                  onOpenFolder={openFolder}
+                  onCreateFile={createFile}
+                  onRefresh={() => loadFolder(folder || '@android')}
+                  onDeleteFile={deleteFile}
+                  onRenameFile={renameFile}
+                />
+              </div>
+              <div className="focus-overlay-backdrop" onClick={() => setFocusSidebarOpen(false)} />
+            </>
+          )}
+        </>
+      )}
       {isElectron && <TitleBar fileName={fileName} isDirty={isDirty} theme={theme} />}
       <div className="app-body">
-        {sidebarOpen && (
+        {sidebarOpen && !focusMode && (
           <Sidebar
             folder={folder}
             fileTree={fileTree}
@@ -254,12 +354,43 @@ export default function App() {
               <button className={`mode-btn ${mode === 'split' ? 'active' : ''}`} onClick={() => setMode('split')}>Split</button>
               <button className={`mode-btn ${mode === 'preview' ? 'active' : ''}`} onClick={() => setMode('preview')}>Preview</button>
             </div>
+            {activeTab && fileType !== 'pdf' && (
+              <button
+                className={`toolbar-btn${pageView ? ' view-active' : ''}`}
+                onClick={() => setPageView(v => !v)}
+                title="Toggle page view"
+              >Page</button>
+            )}
+            {activeTab && fileType !== 'pdf' && (mode === 'preview' || mode === 'split') && (
+              <div className="width-slider-wrap">
+                <input
+                  type="range"
+                  className="width-slider"
+                  min={400} max={1440} step={20}
+                  value={previewWidth}
+                  onChange={e => setPreviewWidth(Number(e.target.value))}
+                  title={`Preview width: ${previewWidth >= 1440 ? 'Full' : previewWidth + 'px'}`}
+                />
+                <span className="width-label">{previewWidth >= 1440 ? '↔' : previewWidth}</span>
+              </div>
+            )}
+            {activeTab && fileType !== 'pdf' && (
+              <button
+                className={`icon-btn${focusMode ? ' view-active' : ''}`}
+                onClick={() => { setFocusMode(v => !v); setFocusSidebarOpen(false) }}
+                title="Focus mode (Esc to exit)"
+              >
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+                  <path d="M1 4V1h3M9 1h3v3M12 9v3H9M4 12H1V9"/>
+                </svg>
+              </button>
+            )}
             <div className="toolbar-spacer" />
             <button className="toolbar-btn" onClick={newFile} title="New File">New</button>
             {showEmptyFolderOpen && (
               <button className="toolbar-btn" onClick={openFile}>Open File</button>
             )}
-            {activeTab && (
+            {activeTab && fileType !== 'pdf' && (
               <button
                 className={`toolbar-btn save-btn ${isDirty ? 'dirty' : ''}`}
                 onClick={saveFile}
@@ -268,6 +399,11 @@ export default function App() {
                 {isDirty ? '● Save' : 'Saved'}
               </button>
             )}
+            <div className="zoom-controls">
+              <button className="zoom-btn" onClick={zoomOut} title="Zoom Out (Ctrl+-)">−</button>
+              <button className="zoom-level" onClick={resetZoom} title="Reset Zoom (Ctrl+0)">{zoom}%</button>
+              <button className="zoom-btn" onClick={zoomIn} title="Zoom In (Ctrl+=)">+</button>
+            </div>
             <button className="icon-btn" onClick={toggleTheme} title="Toggle theme">
               {theme === 'dark' ? (
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -322,8 +458,14 @@ export default function App() {
                 </div>
               </div>
             </div>
+          ) : fileType === 'pdf' ? (
+            <div className="content-area mode-preview">
+              <div className="preview-pane">
+                <Preview content={activeTab.content} fileType="pdf" zoom={zoom} previewWidth={previewWidth} pageView={false} />
+              </div>
+            </div>
           ) : (
-            <div className={`content-area mode-${mode}`}>
+            <div className={`content-area mode-${mode}${pageView ? ' page-view' : ''}`}>
               {(mode === 'edit' || mode === 'split') && (
                 <div className="editor-pane">
                   <Editor
@@ -332,13 +474,14 @@ export default function App() {
                     onChange={updateActiveContent}
                     theme={theme}
                     fileType={fileType}
+                    zoom={zoom}
                   />
                 </div>
               )}
               {mode === 'split' && <div className="pane-divider" />}
               {(mode === 'preview' || mode === 'split') && (
                 <div className="preview-pane">
-                  <Preview content={activeTab.content} fileType={fileType} />
+                  <Preview content={activeTab.content} fileType={fileType} zoom={zoom} previewWidth={previewWidth} pageView={pageView} />
                 </div>
               )}
             </div>

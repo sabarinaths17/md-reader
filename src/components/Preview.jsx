@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, useState, useRef } from 'react'
 import { marked } from 'marked'
 import { openExternal } from '../platform.js'
 
@@ -41,7 +41,10 @@ function injectInterceptor(html) {
   return html + INTERCEPTOR
 }
 
-export default function Preview({ content, fileType = 'markdown' }) {
+export default function Preview({ content, fileType = 'markdown', zoom = 100, previewWidth = 700, pageView = false }) {
+  const [currentPage, setCurrentPage] = useState(0)
+  const scrollRef = useRef(null)
+
   useEffect(() => {
     const handler = (e) => {
       if (e.data?.type === 'open-external' && typeof e.data.url === 'string') {
@@ -54,14 +57,49 @@ export default function Preview({ content, fileType = 'markdown' }) {
 
   const html = useMemo(() => {
     if (fileType === 'html') return null
-    if (!content?.trim()) return '<p class="preview-empty">Nothing to preview yet.</p>'
+    if (!content?.trim()) return '<div class="preview-empty"><p>Nothing to preview yet.</p><p class="preview-empty-hint">Start writing in the editor — Markdown renders here live.</p></div>'
     return marked.parse(content)
   }, [content, fileType])
+
+  const pages = useMemo(() => {
+    if (!pageView || !html) return null
+    const split = html.split(/<hr\s*\/?>/gi).map(p => p.trim()).filter(Boolean)
+    return split.length ? split : [html]
+  }, [html, pageView])
+
+  // Reset to first page when content changes
+  useEffect(() => { setCurrentPage(0) }, [pages])
+
+  // Keep scroll area focused so ↑/↓ scroll natively
+  useEffect(() => {
+    if (pageView && scrollRef.current) scrollRef.current.focus({ preventScroll: true })
+  }, [pageView, currentPage])
+
+  // Keyboard navigation — only when page view is active, never when editor has focus
+  useEffect(() => {
+    if (!pageView || !pages) return
+    const handle = (e) => {
+      if (document.activeElement?.closest('.cm-editor')) return
+      if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        setCurrentPage(p => Math.min(pages.length - 1, p + 1))
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        setCurrentPage(p => Math.max(0, p - 1))
+      }
+    }
+    window.addEventListener('keydown', handle)
+    return () => window.removeEventListener('keydown', handle)
+  }, [pageView, pages])
+
+  const maxWidthStyle = previewWidth >= 1440 ? 'none' : `${previewWidth}px`
+  const zoomStyle = { zoom: zoom / 100 }
 
   if (fileType === 'html') {
     return (
       <iframe
         className="html-preview-frame"
+        style={{ zoom: zoom / 100 }}
         srcDoc={injectInterceptor(content || '')}
         sandbox="allow-scripts allow-same-origin"
         title="HTML Preview"
@@ -69,9 +107,61 @@ export default function Preview({ content, fileType = 'markdown' }) {
     )
   }
 
+  if (fileType === 'pdf') {
+    const pdfUrl = `file:///${content.replace(/\\/g, '/').replace(/^\/+/, '')}`
+    return (
+      <iframe
+        className="pdf-frame"
+        src={pdfUrl}
+        title="PDF Preview"
+      />
+    )
+  }
+
+  if (pageView && pages) {
+    const total = pages.length
+    const idx = Math.min(currentPage, total - 1)
+    const progress = total > 1 ? (idx / (total - 1)) * 100 : 100
+
+    return (
+      <div className="preview-page-stage">
+        <div className="page-scroll-area" ref={scrollRef} tabIndex={-1}>
+          <div className="preview-page" style={{ width: '100%', maxWidth: maxWidthStyle }}>
+            <div
+              className="preview-content"
+              style={{ ...zoomStyle, maxWidth: 'none', margin: 0, padding: '48px 56px 52px' }}
+              dangerouslySetInnerHTML={{ __html: pages[idx] }}
+            />
+          </div>
+        </div>
+        <div className="page-bottom-bar">
+          <div className="page-nav">
+            <button
+              className="page-nav-btn"
+              onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+              disabled={idx === 0}
+              title="Previous page (←)"
+            >←</button>
+            <span className="page-num">{idx + 1} / {total}</span>
+            <button
+              className="page-nav-btn"
+              onClick={() => setCurrentPage(p => Math.min(total - 1, p + 1))}
+              disabled={idx === total - 1}
+              title="Next page (→)"
+            >→</button>
+          </div>
+          <div className="page-progress-track">
+            <div className="page-progress-fill" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       className="preview-content"
+      style={{ ...zoomStyle, maxWidth: maxWidthStyle }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )

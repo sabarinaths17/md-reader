@@ -1,6 +1,6 @@
 {
   "name": "md-reader",
-  "version": "2.0.0",
+  "version": "2.1.2",
   "description": "A fast, beautiful markdown reader and editor for Windows",
   "main": "electron/main.js",
   "scripts": {
@@ -40,7 +40,8 @@
     "fileAssociations": [
       { "ext": ["md", "markdown"], "name": "Markdown File", "role": "Editor" },
       { "ext": ["txt"],            "name": "Text File",     "role": "Editor" },
-      { "ext": ["html", "htm"],    "name": "HTML File",     "role": "Editor" }
+      { "ext": ["html", "htm"],    "name": "HTML File",     "role": "Editor" },
+      { "ext": ["pdf"],            "name": "PDF Document",  "role": "Viewer" }
     ],
     "win": {
       "target": [

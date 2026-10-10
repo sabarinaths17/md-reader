@@ -4,7 +4,7 @@ export default function TabBar({ tabs, activeTabId, onSelect, onClose, onOpen })
   return (
     <div className="tab-bar">
       {tabs.map(tab => {
-        const name = tab.filePath.replace(/\\/g, '/').split('/').pop()
+        const name = tab.filePath ? tab.filePath.replace(/\\/g, '/').split('/').pop() : 'Untitled'
         const isActive = tab.id === activeTabId
         const isDirty = tab.content !== tab.savedContent
         return (
@@ -12,7 +12,7 @@ export default function TabBar({ tabs, activeTabId, onSelect, onClose, onOpen })
             key={tab.id}
             className={`tab ${isActive ? 'active' : ''}`}
             onClick={() => onSelect(tab.id)}
-            title={tab.filePath}
+            title={tab.filePath ?? 'Unsaved file'}
           >
             {isDirty && <span className="tab-dirty">●</span>}
             <span className="tab-name">{name}</span>
