@@ -24,22 +24,28 @@ src/
   platform.js  — unified file API: routes every call to window.electronAPI (Electron) or Capacitor
                  plugins (Android); isElectron / isAndroid baked in at build time via VITE_PLATFORM
   App.jsx      — root component: tabs, activeTabId, mode, theme, zoom, previewWidth, pageView,
-                 focusMode, focusSidebarOpen; all view state persisted to localStorage (except focus);
-                 keyboard shortcuts: Ctrl+S, Ctrl+W, F11, Ctrl+=/−/0 (zoom), Ctrl+Tab (next tab),
-                 Ctrl+Shift+Esc (prev tab), Esc (exit focus mode)
+                 focusMode, focusSidebarOpen, findOpen, findQuery, findCurrentIdx; all view state
+                 persisted to localStorage (except focus/find); keyboard shortcuts: Ctrl+S, Ctrl+W,
+                 F11, Ctrl+=/−/0 (zoom), Ctrl+Tab (next tab), Ctrl+Shift+Esc (prev tab),
+                 Ctrl+F (find), Esc (close find / exit focus mode)
   index.css    — all styles; CSS variables for dark/light theme on :root / [data-theme="light"]
   components/
     TitleBar.jsx  — custom frameless title bar with min/max/close (Electron only, not rendered on Android)
     TabBar.jsx    — horizontal tab strip; each tab shows filename, dirty dot, close button; hidden when no tabs open
     Sidebar.jsx   — desktop: file tree, rename (inline), delete (trash), new file, refresh
                     Android: "My Files" header with import/new/refresh buttons, lists app Documents directory
-    Editor.jsx    — CodeMirror wrapper; props: value, onChange, theme, fileType, zoom
+    FindBar.jsx   — find-in-document bar; props: query, onChange, total, current, onNext, onPrev, onClose
+                    Enter = next, Shift+Enter = prev, Esc = close
+    Editor.jsx    — CodeMirror wrapper; props: value, onChange, theme, fileType, zoom, findMatches, findCurrentIdx
                     list-aware keymap: Enter continues lists/checkboxes, Tab/Shift-Tab
                     indent/dedent list items; fontSizeExt scales base 14px by zoom%; placeholder shown
-                    when editor is empty
+                    when editor is empty; onCreateEditor stores EditorView ref; useEffect on
+                    findCurrentIdx dispatches selection + scroll to current match
     Preview.jsx   — marked renderer for .md; sandboxed iframe srcdoc for .html
-                    props: content, fileType, zoom, previewWidth, pageView
+                    props: content, fileType, zoom, previewWidth, pageView, findQuery, findCurrentIdx
                     pageView=true: splits at <hr> and renders each section as a .preview-page card
+                    highlightMatches() injects <mark class="search-highlight/search-current"> tags
+                    (skips HTML tags to avoid corrupting markup); scrolls to .search-current on change
 capacitor.config.json — Capacitor project config (appId, webDir: dist)
 ```
 
@@ -105,6 +111,23 @@ List keybindings are prepended first in the extensions array so they fire before
   - Top-right (×): exits focus mode
 - Focus sidebar is a full instance of `<Sidebar>` positioned fixed at z-index 900
 
+### Find in document (v2.1.6)
+- **Ctrl+F** — opens `<FindBar>` between the tab bar and content area; disabled for PDF tabs
+- **Enter / ↓** next match, **Shift+Enter / ↑** previous match, **Esc / ×** close
+- Match counter shows `N / total`; "No results" when query has no hits
+- Match positions computed in App.jsx from raw `activeTab.content` (regex, case-insensitive)
+- Editor: current match is selected + scrolled into view via CodeMirror's imperative dispatch
+  (`selection` + `EditorView.scrollIntoView`); CM's built-in `searchKeymap` is disabled to avoid conflict
+- Preview: `highlightMatches()` wraps matches in `<mark>` tags (only in text nodes, not HTML tags);
+  current match gets `.search-current` class and is scrolled into view
+- Closing the bar clears the query; switching tabs resets match index to 0
+
+### UI scaling (v2.1.5+)
+- `zoomFactor: 1.25` in `electron/main.js` `webPreferences` — renders the whole app 25% larger at
+  the OS level, fixing small chrome on high-DPI displays; content zoom controls still work on top of this
+- All toolbar SVG icons bumped from 13–15 px → 18–20 px; titlebar logo 14 px → 20 px
+- Chrome heights: titlebar 50 px, tab bar 44 px, toolbar 56 px, sidebar header 50 px
+
 ## Platform abstraction (`src/platform.js`)
 
 All file system calls go through `platform.js` — never call `window.electronAPI` directly from components.
@@ -147,7 +170,7 @@ Light-mode-only overrides are at the bottom of `index.css` and are kept minimal.
 
 ## Version
 
-Current: **v2.1.2**
+Current: **v2.1.6**
 
 ## Open bugs
 

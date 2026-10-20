@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useEffect } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { markdown } from '@codemirror/lang-markdown'
 import { html } from '@codemirror/lang-html'
@@ -113,13 +113,26 @@ const baseExtensions = [EditorView.lineWrapping, layoutTheme]
 
 const placeholderExt = placeholder('Start writing…')
 
-export default function Editor({ value, onChange, theme = 'dark', fileType = 'markdown', zoom = 100 }) {
+export default function Editor({ value, onChange, theme = 'dark', fileType = 'markdown', zoom = 100, findMatches, findCurrentIdx }) {
   const isDark = theme === 'dark'
   const langExt = fileType === 'html' ? html() : markdown()
   const fontSizeExt = useMemo(() => EditorView.theme({
     '.cm-line': { fontSize: `${Math.round(14 * zoom / 100)}px` },
     '.cm-lineNumbers .cm-gutterElement': { fontSize: `${Math.round(12 * zoom / 100)}px` },
   }), [zoom])
+
+  const viewRef = useRef(null)
+
+  useEffect(() => {
+    if (!viewRef.current || !findMatches?.length) return
+    const match = findMatches[findCurrentIdx]
+    if (!match) return
+    viewRef.current.dispatch({
+      selection: { anchor: match.from, head: match.to },
+      effects: EditorView.scrollIntoView(match.from, { y: 'center' }),
+    })
+  }, [findCurrentIdx, findMatches])
+
   return (
     <CodeMirror
       value={value}
@@ -134,9 +147,10 @@ export default function Editor({ value, onChange, theme = 'dark', fileType = 'ma
         autocompletion: false,
         bracketMatching: true,
         closeBrackets: false,
-        searchKeymap: true,
-        highlightSelectionMatches: true,
+        searchKeymap: false,
+        highlightSelectionMatches: false,
       }}
+      onCreateEditor={(view) => { viewRef.current = view }}
       style={{ height: '100%', fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', monospace" }}
     />
   )

@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import TitleBar from './components/TitleBar.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import TabBar from './components/TabBar.jsx'
 import Editor from './components/Editor.jsx'
 import Preview from './components/Preview.jsx'
+import FindBar from './components/FindBar.jsx'
 import {
   isAndroid, isElectron,
   openFile as platformOpenFile,
@@ -39,6 +40,9 @@ export default function App() {
   const [pageView, setPageView] = useState(() => localStorage.getItem('pageView') === 'true')
   const [focusMode, setFocusMode] = useState(false)
   const [focusSidebarOpen, setFocusSidebarOpen] = useState(false)
+  const [findOpen, setFindOpen] = useState(false)
+  const [findQuery, setFindQuery] = useState('')
+  const [findCurrentIdx, setFindCurrentIdx] = useState(0)
 
   const activeTab = tabs.find(t => t.id === activeTabId) ?? null
 
@@ -210,6 +214,29 @@ export default function App() {
   const zoomOut   = useCallback(() => setZoom(z => Math.max(70,  z - 10)), [])
   const resetZoom = useCallback(() => setZoom(100), [])
 
+  const findMatches = useMemo(() => {
+    if (!findQuery || !activeTab?.content) return []
+    const escaped = findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const re = new RegExp(escaped, 'gi')
+    const matches = []
+    let m
+    while ((m = re.exec(activeTab.content)) !== null) {
+      matches.push({ from: m.index, to: m.index + m[0].length })
+    }
+    return matches
+  }, [findQuery, activeTab?.content])
+
+  useEffect(() => { setFindCurrentIdx(0) }, [findQuery, activeTabId])
+  useEffect(() => { if (!findOpen) setFindQuery('') }, [findOpen])
+
+  const findNext = useCallback(() => {
+    setFindCurrentIdx(i => findMatches.length ? (i + 1) % findMatches.length : 0)
+  }, [findMatches.length])
+
+  const findPrev = useCallback(() => {
+    setFindCurrentIdx(i => findMatches.length ? (i - 1 + findMatches.length) % findMatches.length : 0)
+  }, [findMatches.length])
+
   useEffect(() => {
     const handle = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -251,14 +278,18 @@ export default function App() {
           setActiveTabId(tabs[(idx - 1 + tabs.length) % tabs.length].id)
         }
       }
-      if (e.key === 'Escape' && focusMode) {
-        setFocusMode(false)
-        setFocusSidebarOpen(false)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (activeTab && fileType !== 'pdf') setFindOpen(true)
+      }
+      if (e.key === 'Escape') {
+        if (findOpen) { setFindOpen(false); return }
+        if (focusMode) { setFocusMode(false); setFocusSidebarOpen(false) }
       }
     }
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
-  }, [saveFile, closeTab, activeTabId, zoomIn, zoomOut, resetZoom, tabs, focusMode])
+  }, [saveFile, closeTab, activeTabId, zoomIn, zoomOut, resetZoom, tabs, focusMode, findOpen])
 
   const fileName = activeTab
     ? activeTab.filePath
@@ -286,7 +317,7 @@ export default function App() {
             onClick={() => setFocusSidebarOpen(v => !v)}
             title="Files"
           >
-            <svg width="14" height="12" viewBox="0 0 15 12" fill="currentColor">
+            <svg width="18" height="15" viewBox="0 0 15 12" fill="currentColor">
               <rect y="0" width="15" height="1.5" rx="0.75"/>
               <rect y="5.25" width="15" height="1.5" rx="0.75"/>
               <rect y="10.5" width="15" height="1.5" rx="0.75"/>
@@ -297,7 +328,7 @@ export default function App() {
             onClick={() => { setFocusMode(false); setFocusSidebarOpen(false) }}
             title="Exit focus mode (Esc)"
           >
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <svg width="16" height="16" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
               <line x1="1" y1="1" x2="10" y2="10"/><line x1="10" y1="1" x2="1" y2="10"/>
             </svg>
           </button>
@@ -343,7 +374,7 @@ export default function App() {
               onClick={() => setSidebarOpen(v => !v)}
               title="Toggle Sidebar (Ctrl+\\)"
             >
-              <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor">
+              <svg width="20" height="16" viewBox="0 0 15 12" fill="currentColor">
                 <rect y="0" width="15" height="1.5" rx="0.75"/>
                 <rect y="5.25" width="15" height="1.5" rx="0.75"/>
                 <rect y="10.5" width="15" height="1.5" rx="0.75"/>
@@ -380,7 +411,7 @@ export default function App() {
                 onClick={() => { setFocusMode(v => !v); setFocusSidebarOpen(false) }}
                 title="Focus mode (Esc to exit)"
               >
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+                <svg width="18" height="18" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
                   <path d="M1 4V1h3M9 1h3v3M12 9v3H9M4 12H1V9"/>
                 </svg>
               </button>
@@ -406,7 +437,7 @@ export default function App() {
             </div>
             <button className="icon-btn" onClick={toggleTheme} title="Toggle theme">
               {theme === 'dark' ? (
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <svg width="19" height="19" viewBox="0 0 14 14" fill="none">
                   <circle cx="7" cy="7" r="3" stroke="currentColor" strokeWidth="1.4"/>
                   <line x1="7" y1="0.5" x2="7" y2="2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
                   <line x1="7" y1="12" x2="7" y2="13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
@@ -418,14 +449,14 @@ export default function App() {
                   <line x1="3.4" y1="10.6" x2="2.4" y2="11.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
                 </svg>
               ) : (
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                <svg width="18" height="18" viewBox="0 0 13 13" fill="none">
                   <path d="M12 7.5A5.5 5.5 0 015.5 1a5.5 5.5 0 100 11A5.5 5.5 0 0012 7.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
                 </svg>
               )}
             </button>
             {isElectron && (
               <button className="icon-btn" onClick={() => windowControls.fullscreen()} title="Fullscreen (F11)">
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                <svg width="18" height="18" viewBox="0 0 13 13" fill="none">
                   <path d="M1 4.5V1h3.5M8.5 1H12v3.5M12 8.5V12H8.5M4.5 12H1V8.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </button>
@@ -439,6 +470,17 @@ export default function App() {
             onClose={closeTab}
             onOpen={openFile}
           />
+          {findOpen && fileType !== 'pdf' && (
+            <FindBar
+              query={findQuery}
+              onChange={setFindQuery}
+              total={findMatches.length}
+              current={findCurrentIdx}
+              onNext={findNext}
+              onPrev={findPrev}
+              onClose={() => setFindOpen(false)}
+            />
+          )}
 
           {!activeTab ? (
             <div className="empty-state">
@@ -475,13 +517,15 @@ export default function App() {
                     theme={theme}
                     fileType={fileType}
                     zoom={zoom}
+                    findMatches={findMatches}
+                    findCurrentIdx={findCurrentIdx}
                   />
                 </div>
               )}
               {mode === 'split' && <div className="pane-divider" />}
               {(mode === 'preview' || mode === 'split') && (
                 <div className="preview-pane">
-                  <Preview content={activeTab.content} fileType={fileType} zoom={zoom} previewWidth={previewWidth} pageView={pageView} />
+                  <Preview content={activeTab.content} fileType={fileType} zoom={zoom} previewWidth={previewWidth} pageView={pageView} findQuery={findQuery} findCurrentIdx={findCurrentIdx} />
                 </div>
               )}
             </div>

@@ -2,7 +2,7 @@ export default function TitleBar({ fileName, isDirty }) {
   return (
     <div className="titlebar">
       <div className="titlebar-drag">
-        <svg className="titlebar-logo" width="14" height="14" viewBox="0 0 48 48" fill="none">
+        <svg className="titlebar-logo" width="20" height="20" viewBox="0 0 48 48" fill="none">
           <rect width="48" height="48" rx="8" fill="rgba(124,106,255,0.3)"/>
           <path d="M10 13h28M10 20h18M10 27h22M10 34h14" stroke="#7c6aff" strokeWidth="4" strokeLinecap="round"/>
         </svg>

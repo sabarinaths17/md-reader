@@ -71,7 +71,7 @@ body {
 /* ── Title bar ──────────────────────────────────── */
 
 .titlebar {
-  height: 34px;
+  height: 50px;
   background: var(--titlebar-bg);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -79,7 +79,7 @@ body {
   justify-content: space-between;
   flex-shrink: 0;
   -webkit-app-region: drag;
-  padding-left: 10px;
+  padding-left: 12px;
 }
 
 .titlebar-drag {
@@ -94,7 +94,7 @@ body {
 .titlebar-logo { opacity: 0.8; flex-shrink: 0; }
 
 .app-name {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text);
   letter-spacing: 0.01em;
@@ -108,7 +108,7 @@ body {
 }
 
 .titlebar-file {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,8 +127,8 @@ body {
 }
 
 .wc-btn {
-  width: 46px;
-  height: 34px;
+  width: 54px;
+  height: 50px;
   border: none;
   background: transparent;
   color: var(--text-faint);
@@ -154,8 +154,8 @@ body {
 }
 
 .sidebar-header {
-  height: 38px;
-  padding: 0 6px 0 12px;
+  height: 50px;
+  padding: 0 8px 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -164,7 +164,7 @@ body {
 }
 
 .sidebar-folder-name {
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -208,8 +208,8 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
-  font-size: 12.5px;
+  height: 34px;
+  font-size: 14px;
   cursor: pointer;
   color: var(--text-muted);
   white-space: nowrap;
@@ -259,8 +259,8 @@ body {
 .context-item {
   display: block;
   width: 100%;
-  padding: 7px 12px;
-  font-size: 12.5px;
+  padding: 8px 14px;
+  font-size: 13px;
   font-family: var(--font);
   background: transparent;
   border: none;
@@ -276,7 +276,7 @@ body {
 /* ── Tab bar ──────────────────────────────────────── */
 
 .tab-bar {
-  height: 32px;
+  height: 44px;
   background: var(--titlebar-bg);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -292,8 +292,8 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0 6px 0 12px;
-  font-size: 12px;
+  padding: 0 10px 0 16px;
+  font-size: 14px;
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
@@ -332,7 +332,7 @@ body {
 
 .tab-new {
   flex-shrink: 0;
-  width: 32px;
+  width: 44px;
   align-self: stretch;
   border: none;
   background: transparent;
@@ -352,21 +352,21 @@ body {
 /* ── Toolbar ──────────────────────────────────────── */
 
 .toolbar {
-  height: 38px;
+  height: 56px;
   background: var(--toolbar-bg);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  padding: 0 12px;
   flex-shrink: 0;
 }
 
 .toolbar-spacer { flex: 1; }
 
 .icon-btn {
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -395,10 +395,10 @@ body {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 11.5px;
+  font-size: 14px;
   font-family: var(--font);
   font-weight: 500;
-  padding: 3px 10px;
+  padding: 5px 14px;
   border-radius: 3px;
   letter-spacing: 0.01em;
   transition: background 0.12s, color 0.12s;
@@ -411,9 +411,9 @@ body {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
   font-family: var(--font);
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: var(--radius-sm);
   transition: background 0.1s, color 0.1s;
   white-space: nowrap;
@@ -425,6 +425,80 @@ body {
 
 .view-active { color: var(--accent); background: var(--accent-bg); }
 .view-active:hover { background: var(--accent-bg-h); }
+
+/* ── Find bar ────────────────────────────────────── */
+
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.find-input {
+  width: 240px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font);
+  padding: 5px 10px;
+  outline: none;
+  transition: border-color 0.1s;
+}
+.find-input:focus { border-color: var(--accent); }
+
+.find-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 70px;
+  white-space: nowrap;
+}
+
+.find-nav-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s, color 0.1s;
+}
+.find-nav-btn:hover:not(:disabled) { background: var(--border-strong); color: var(--text); }
+.find-nav-btn:disabled { opacity: 0.3; cursor: default; }
+
+.find-close-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  font-size: 20px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s, color 0.1s;
+  margin-left: 2px;
+}
+.find-close-btn:hover { background: var(--border-strong); color: var(--text); }
+
+/* Search match highlights in preview */
+.search-highlight { background: rgba(255, 200, 0, 0.35); border-radius: 2px; color: inherit; }
+.search-current   { background: rgba(255, 150, 0, 0.6);  border-radius: 2px; color: inherit; outline: 1px solid rgba(255, 150, 0, 0.8); }
+[data-theme="light"] .search-highlight { background: rgba(255, 180, 0, 0.4); }
+[data-theme="light"] .search-current   { background: rgba(255, 130, 0, 0.5); outline-color: rgba(255, 130, 0, 0.8); }
 
 /* ── Width slider ────────────────────────────────── */
 .width-slider-wrap {

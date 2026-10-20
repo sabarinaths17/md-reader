@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useState, useRef } from 'react'
+import { useMemo, useEffect, useState, useRef, useCallback } from 'react'
 import { marked } from 'marked'
 import { openExternal } from '../platform.js'
 
@@ -41,7 +41,23 @@ function injectInterceptor(html) {
   return html + INTERCEPTOR
 }
 
-export default function Preview({ content, fileType = 'markdown', zoom = 100, previewWidth = 700, pageView = false }) {
+function highlightMatches(html, query, currentIdx) {
+  if (!query) return html
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(escaped, 'gi')
+  let matchIdx = 0
+  // Only replace in text nodes (split on HTML tags, skip tags themselves)
+  const parts = html.split(/(<[^>]+>)/g)
+  return parts.map(part => {
+    if (part.startsWith('<')) return part
+    return part.replace(re, (match) => {
+      const cls = matchIdx++ === currentIdx ? 'search-highlight search-current' : 'search-highlight'
+      return `<mark class="${cls}">${match}</mark>`
+    })
+  }).join('')
+}
+
+export default function Preview({ content, fileType = 'markdown', zoom = 100, previewWidth = 700, pageView = false, findQuery = '', findCurrentIdx = 0 }) {
   const [currentPage, setCurrentPage] = useState(0)
   const scrollRef = useRef(null)
 
@@ -60,6 +76,18 @@ export default function Preview({ content, fileType = 'markdown', zoom = 100, pr
     if (!content?.trim()) return '<div class="preview-empty"><p>Nothing to preview yet.</p><p class="preview-empty-hint">Start writing in the editor — Markdown renders here live.</p></div>'
     return marked.parse(content)
   }, [content, fileType])
+
+  const highlightedHtml = useMemo(() => {
+    if (!html || !findQuery) return html
+    return highlightMatches(html, findQuery, findCurrentIdx)
+  }, [html, findQuery, findCurrentIdx])
+
+  const previewRef = useRef(null)
+  useEffect(() => {
+    if (!findQuery) return
+    const el = previewRef.current?.querySelector('.search-current')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [findCurrentIdx, findQuery])
 
   const pages = useMemo(() => {
     if (!pageView || !html) return null
@@ -123,14 +151,16 @@ export default function Preview({ content, fileType = 'markdown', zoom = 100, pr
     const idx = Math.min(currentPage, total - 1)
     const progress = total > 1 ? (idx / (total - 1)) * 100 : 100
 
+    const highlightedPage = findQuery ? highlightMatches(pages[idx], findQuery, findCurrentIdx) : pages[idx]
     return (
       <div className="preview-page-stage">
         <div className="page-scroll-area" ref={scrollRef} tabIndex={-1}>
           <div className="preview-page" style={{ width: '100%', maxWidth: maxWidthStyle }}>
             <div
               className="preview-content"
+              ref={previewRef}
               style={{ ...zoomStyle, maxWidth: 'none', margin: 0, padding: '48px 56px 52px' }}
-              dangerouslySetInnerHTML={{ __html: pages[idx] }}
+              dangerouslySetInnerHTML={{ __html: highlightedPage }}
             />
           </div>
         </div>
@@ -160,9 +190,10 @@ export default function Preview({ content, fileType = 'markdown', zoom = 100, pr
 
   return (
     <div
+      ref={previewRef}
       className="preview-content"
       style={{ ...zoomStyle, maxWidth: maxWidthStyle }}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: highlightedHtml }}
     />
   )
 }
