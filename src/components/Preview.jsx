@@ -1,6 +1,25 @@
-import { useMemo, useEffect, useState, useRef, useCallback } from 'react'
+import { useMemo, useEffect, useState, useRef } from 'react'
 import { marked } from 'marked'
 import { openExternal } from '../platform.js'
+
+function handlePreviewLinkClick(e) {
+  const a = e.target.closest('a[href]')
+  if (!a) return
+  const href = a.getAttribute('href')
+  if (!href || href === 'javascript:;' || href === 'javascript:void(0)') return
+  e.preventDefault()
+  if (href.startsWith('#')) {
+    const id = href.slice(1)
+    if (id) {
+      const el = document.getElementById(id) || document.querySelector(`[name="${id}"]`)
+      el?.scrollIntoView({ behavior: 'smooth' })
+    }
+    return
+  }
+  if (/^https?:\/\//.test(href) || /^mailto:/.test(href)) {
+    openExternal(href)
+  }
+}
 
 marked.use({ gfm: true, breaks: false })
 
@@ -160,6 +179,7 @@ export default function Preview({ content, fileType = 'markdown', zoom = 100, pr
               className="preview-content"
               ref={previewRef}
               style={{ ...zoomStyle, maxWidth: 'none', margin: 0, padding: '48px 56px 52px' }}
+              onClick={handlePreviewLinkClick}
               dangerouslySetInnerHTML={{ __html: highlightedPage }}
             />
           </div>
@@ -193,6 +213,7 @@ export default function Preview({ content, fileType = 'markdown', zoom = 100, pr
       ref={previewRef}
       className="preview-content"
       style={{ ...zoomStyle, maxWidth: maxWidthStyle }}
+      onClick={handlePreviewLinkClick}
       dangerouslySetInnerHTML={{ __html: highlightedHtml }}
     />
   )

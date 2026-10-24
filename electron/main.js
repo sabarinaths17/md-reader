@@ -35,6 +35,19 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'))
   }
 
+  // Block navigation away from the app — open external URLs in the default browser instead
+  const appOrigin = isDev ? 'http://localhost:5173' : `file://`
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(appOrigin)) {
+      event.preventDefault()
+      shell.openExternal(url)
+    }
+  })
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
   // Once the renderer is ready, forward the file path that was passed on launch
   mainWindow.webContents.once('did-finish-load', () => {
     const filePath = getFileArgFrom(process.argv)
