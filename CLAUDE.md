@@ -13,6 +13,8 @@ A Windows desktop app for reading and editing Markdown and HTML files, with read
 - **Chromium built-in PDF viewer** — PDFs render via `<iframe src="file:///...">`, no extra library needed
 - **Capacitor 6** (Android scaffold only) — `@capacitor/filesystem` + `@capawesome/capacitor-file-picker`; not installed by default, see Android section
 
+Free and open source (MIT, see `LICENSE`); public repo `sabarinaths17/md-reader`.
+
 ## Project structure
 
 ```
@@ -170,7 +172,7 @@ Light-mode-only overrides are at the bottom of `index.css` and are kept minimal.
 
 ## Version
 
-Current: **v2.1.6**
+Current: **v2.1.7**
 
 ## Open bugs
 
@@ -183,3 +185,7 @@ None.
 - Electron binary requires manual extraction if `npm install` doesn't download it: extract the zip from `%LOCALAPPDATA%\electron\Cache\` into `node_modules\electron\dist\`, then write `electron.exe` (no BOM) into `node_modules\electron\path.txt`.
 - Capacitor packages (`@capacitor/filesystem`, `@capawesome/capacitor-file-picker`) are not installed in the Electron dev environment. `vite.config.js` aliases them to `src/stubs/capacitor-stub.js` (null exports) for non-Android builds so the dev server and Rollup both skip resolution. If you see "Failed to resolve import @capacitor/..." errors, check that the `resolve.alias` block is present in `vite.config.js`.
 - Ctrl+Shift+Esc (prev tab) may be captured by Windows (Task Manager) before Electron sees it. If it doesn't work, it can be remapped in App.jsx's `keydown` handler.
+
+## Reels
+
+Reel work lives in `reels/` (local only, not in the repo). Read `reels/basics.md` first, then `reels/02-md-reader/CLAUDE.md` for status and next steps.

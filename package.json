@@ -1,7 +1,9 @@
 {
   "name": "md-reader",
-  "version": "2.1.6",
+  "version": "2.1.7",
   "description": "A fast, beautiful markdown reader and editor for Windows",
+  "license": "MIT",
+  "author": "Sabarinath",
   "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron . --dev\"",
