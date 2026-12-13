@@ -126,6 +126,9 @@ List keybindings are prepended first in the extensions array so they fire before
 
 ### UI scaling (v2.1.5+)
 - `zoomFactor: 1.25` in `electron/main.js` `webPreferences` — renders the whole app 25% larger at
+- Chromium remembers page zoom per file and it beats `zoomFactor` on the next launch, so `main.js` calls
+  `setZoomFactor` on every load and removes the default menu (its Ctrl+- / Ctrl+0 zoomed the whole window)
+- The toolbar wraps to more rows on narrow windows
   the OS level, fixing small chrome on high-DPI displays; content zoom controls still work on top of this
 - All toolbar SVG icons bumped from 13–15 px → 18–20 px; titlebar logo 14 px → 20 px
 - Chrome heights: titlebar 50 px, tab bar 44 px, toolbar 56 px, sidebar header 50 px
@@ -172,7 +175,7 @@ Light-mode-only overrides are at the bottom of `index.css` and are kept minimal.
 
 ## Version
 
-Current: **v2.1.8**
+Current: **v2.1.9**
 
 Releases: build the installer, then `gh release create v<version> "release/MD Reader Setup <version>.exe"`.
 
@@ -190,4 +193,4 @@ None.
 
 ## Reels
 
-Reel work lives in `reels/` (local only, not in the repo). Read `reels/basics.md` first, then `reels/02-md-reader/CLAUDE.md` for status and next steps.
+Reel work lives in `reels/` (`video/public/audio/` is git-ignored). Read `reels/basics.md` first, then `reels/02-md-reader/CLAUDE.md` for status and next steps.

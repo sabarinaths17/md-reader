@@ -1,8 +1,9 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron')
 const path = require('path')
 const fs = require('fs')
 
 const isDev = process.argv.includes('--dev')
+const UI_SCALE = 1.25
 
 const SUPPORTED_EXT = /\.(md|markdown|txt|html|htm|pdf)$/i
 
@@ -25,7 +26,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      zoomFactor: 1.25,
+      zoomFactor: UI_SCALE,
       plugins: true, // Chromium's built-in PDF viewer
     },
   })
@@ -48,6 +49,10 @@ function createWindow() {
     shell.openExternal(url)
     return { action: 'deny' }
   })
+
+  // Chromium remembers any page zoom and applies it over zoomFactor on the next launch,
+  // which can leave the whole interface tiny. Set the intended size on every load.
+  mainWindow.webContents.on('did-finish-load', () => mainWindow.webContents.setZoomFactor(UI_SCALE))
 
   // Once the renderer is ready, forward the file path that was passed on launch
   mainWindow.webContents.once('did-finish-load', () => {
@@ -72,6 +77,8 @@ if (!gotLock) {
     }
   })
 
+  // the default (hidden) menu would still zoom the whole window on Ctrl+- and Ctrl+0
+  Menu.setApplicationMenu(null)
   app.whenReady().then(createWindow)
 }
 

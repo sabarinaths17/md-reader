@@ -2,3 +2,6 @@ node_modules/
 dist/
 release/
 *.blockmap
+
+# version 1 reel sounds: track reused from another reel, licence not checked
+reels/02-md-reader/video/public/audio/
