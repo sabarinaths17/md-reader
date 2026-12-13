@@ -13,7 +13,7 @@ A Windows desktop app for reading and editing Markdown and HTML files, with read
 - **Chromium built-in PDF viewer** — PDFs render via `<iframe src="file:///...">`, no extra library needed
 - **Capacitor 6** (Android scaffold only) — `@capacitor/filesystem` + `@capawesome/capacitor-file-picker`; not installed by default, see Android section
 
-Free and open source (MIT, see `LICENSE`; covers the app only, not `reels/`); public repo `sabarinaths17/md-reader`.
+Free and open source (MIT, see `LICENSE`); public repo `sabarinaths17/md-reader`.
 
 ## Project structure
 
@@ -192,4 +192,4 @@ None.
 
 ## Reels
 
-Reel work lives in `reels/` (`video/public/audio/` is git-ignored). Read `reels/basics.md` first, then `reels/02-md-reader/CLAUDE.md` for status and next steps.
+Reel work lives in `reels/`, local only: it is git-ignored and must never be pushed to this public repo. Read `reels/basics.md` first, then `reels/02-md-reader/CLAUDE.md` for status and next steps.

@@ -33,4 +33,4 @@ Electron, React, Vite, CodeMirror 6, marked.
 
 ## License
 
-[MIT](LICENSE), for the app only. The material in `reels/` is not covered by it.
+[MIT](LICENSE)
