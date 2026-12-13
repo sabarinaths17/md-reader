@@ -13,7 +13,7 @@ A Windows desktop app for reading and editing Markdown and HTML files, with read
 - **Chromium built-in PDF viewer** — PDFs render via `<iframe src="file:///...">`, no extra library needed
 - **Capacitor 6** (Android scaffold only) — `@capacitor/filesystem` + `@capawesome/capacitor-file-picker`; not installed by default, see Android section
 
-Free and open source (MIT, see `LICENSE`); public repo `sabarinaths17/md-reader`.
+Free and open source (MIT, see `LICENSE`; covers the app only, not `reels/`); public repo `sabarinaths17/md-reader`.
 
 ## Project structure
 
@@ -125,11 +125,10 @@ List keybindings are prepended first in the extensions array so they fire before
 - Closing the bar clears the query; switching tabs resets match index to 0
 
 ### UI scaling (v2.1.5+)
-- `zoomFactor: 1.25` in `electron/main.js` `webPreferences` — renders the whole app 25% larger at
+- `UI_SCALE` in `electron/main.js` sets the page zoom: 1 (100%) since 2.1.10; 1.25 was too large for him
 - Chromium remembers page zoom per file and it beats `zoomFactor` on the next launch, so `main.js` calls
   `setZoomFactor` on every load and removes the default menu (its Ctrl+- / Ctrl+0 zoomed the whole window)
 - The toolbar wraps to more rows on narrow windows
-  the OS level, fixing small chrome on high-DPI displays; content zoom controls still work on top of this
 - All toolbar SVG icons bumped from 13–15 px → 18–20 px; titlebar logo 14 px → 20 px
 - Chrome heights: titlebar 50 px, tab bar 44 px, toolbar 56 px, sidebar header 50 px
 
@@ -175,7 +174,7 @@ Light-mode-only overrides are at the bottom of `index.css` and are kept minimal.
 
 ## Version
 
-Current: **v2.1.9**
+Current: **v2.1.10**
 
 Releases: build the installer, then `gh release create v<version> "release/MD Reader Setup <version>.exe"`.
 

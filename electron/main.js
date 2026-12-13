@@ -3,7 +3,7 @@ const path = require('path')
 const fs = require('fs')
 
 const isDev = process.argv.includes('--dev')
-const UI_SCALE = 1.25
+const UI_SCALE = 1
 
 const SUPPORTED_EXT = /\.(md|markdown|txt|html|htm|pdf)$/i
 
