@@ -130,6 +130,8 @@ export default function App() {
 
   const saveFile = useCallback(async () => {
     if (!activeTab) return
+    // a PDF tab holds its path as content: saving would overwrite the file with that text
+    if (activeTab.filePath?.toLowerCase().endsWith('.pdf')) return
 
     if (activeTab.filePath === null) {
       // Unsaved new file — show Save dialog, write content to chosen path
@@ -192,7 +194,9 @@ export default function App() {
     const newPath = await platformRenameFile(filePath, newName)
     if (newPath) {
       setTabs(prev => prev.map(t =>
-        t.id === filePath ? { ...t, id: newPath, filePath: newPath } : t
+        t.id !== filePath ? t
+          : newPath.toLowerCase().endsWith('.pdf') ? { ...t, id: newPath, filePath: newPath, content: newPath, savedContent: newPath }
+          : { ...t, id: newPath, filePath: newPath }
       ))
       if (activeTabId === filePath) setActiveTabId(newPath)
       await loadFolder(folder || '@android')

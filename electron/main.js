@@ -4,7 +4,7 @@ const fs = require('fs')
 
 const isDev = process.argv.includes('--dev')
 
-const SUPPORTED_EXT = /\.(md|markdown|txt|html|htm)$/i
+const SUPPORTED_EXT = /\.(md|markdown|txt|html|htm|pdf)$/i
 
 // Find a file path passed as a command-line argument (e.g. double-click on .md file)
 function getFileArgFrom(argv) {
@@ -26,6 +26,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       zoomFactor: 1.25,
+      plugins: true, // Chromium's built-in PDF viewer
     },
   })
 
@@ -109,7 +110,7 @@ ipcMain.handle('dialog:openFolder', async () => {
 ipcMain.handle('dialog:openFile', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
-    filters: [{ name: 'Supported Files', extensions: ['md', 'markdown', 'txt', 'html', 'htm'] }],
+    filters: [{ name: 'Supported Files', extensions: ['md', 'markdown', 'txt', 'html', 'htm', 'pdf'] }],
   })
   if (result.canceled) return null
   return result.filePaths[0]
@@ -134,7 +135,7 @@ ipcMain.handle('fs:readDir', (event, dirPath) => {
         if (children.length > 0) {
           result.push({ name: entry.name, path: fullPath, type: 'directory', children })
         }
-      } else if (/\.(md|markdown|txt|html|htm)$/i.test(entry.name)) {
+      } else if (/\.(md|markdown|txt|html|htm|pdf)$/i.test(entry.name)) {
         result.push({ name: entry.name, path: fullPath, type: 'file' })
       }
     }

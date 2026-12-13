@@ -74,7 +74,7 @@ Electron binary was manually extracted from the npm cache — `node_modules/elec
 - Supports `.md`, `.markdown`, `.txt`, `.html`, `.htm` files
 - HTML files: CodeMirror uses `lang-html` in editor; preview renders in sandboxed iframe; link interceptor sends external URLs via `postMessage` → `platform.openExternal`
 - `fileType` is derived from the file extension in `App.jsx` and passed as a prop to Editor and Preview (`'html'`, `'pdf'`, or `'markdown'`)
-- **PDF files (v2.1.1):** open read-only via Chromium's built-in PDF viewer (`<iframe src="file:///...">`); no editor, no save button; `.pdf` added to electron-builder fileAssociations
+- **PDF files (v2.1.1):** open read-only via Chromium's built-in PDF viewer (`<iframe src="file:///...">`); no editor, no save button (Ctrl+S is ignored: a PDF tab holds its path as content); needs `plugins: true` in `webPreferences`; `.pdf` added to electron-builder fileAssociations
 
 ### Zoom (v2.1)
 - Ctrl+= / Ctrl+− / Ctrl+0 — zoom in/out/reset; also toolbar buttons (−, %, +); clicking % resets
@@ -172,7 +172,9 @@ Light-mode-only overrides are at the bottom of `index.css` and are kept minimal.
 
 ## Version
 
-Current: **v2.1.7**
+Current: **v2.1.8**
+
+Releases: build the installer, then `gh release create v<version> "release/MD Reader Setup <version>.exe"`.
 
 ## Open bugs
 

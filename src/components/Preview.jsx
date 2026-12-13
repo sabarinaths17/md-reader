@@ -155,7 +155,8 @@ export default function Preview({ content, fileType = 'markdown', zoom = 100, pr
   }
 
   if (fileType === 'pdf') {
-    const pdfUrl = `file:///${content.replace(/\\/g, '/').replace(/^\/+/, '')}`
+    // # ? and % are legal in Windows file names but mean something else in a URL
+    const pdfUrl = `file:///${encodeURI(content.replace(/\\/g, '/').replace(/^\/+/, '')).replace(/#/g, '%23').replace(/\?/g, '%3F')}`
     return (
       <iframe
         className="pdf-frame"
