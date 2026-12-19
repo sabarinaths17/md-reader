@@ -1,7 +1,7 @@
 {
   "name": "md-reader",
-  "version": "2.1.10",
-  "description": "A fast, beautiful markdown reader and editor for Windows",
+  "version": "2.1.11",
+  "description": "MD Reader",
   "license": "MIT",
   "author": "Sabarinath",
   "main": "electron/main.js",

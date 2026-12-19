@@ -174,7 +174,7 @@ Light-mode-only overrides are at the bottom of `index.css` and are kept minimal.
 
 ## Version
 
-Current: **v2.1.10**
+Current: **v2.1.11**
 
 Releases: build the installer, then `gh release create v<version> "release/MD Reader Setup <version>.exe"`.
 
@@ -183,6 +183,8 @@ Releases: build the installer, then `gh release create v<version> "release/MD Re
 None.
 
 ## Known quirks
+
+- Windows "Open with" shows the exe's FileDescription, which electron-builder takes from `description` in `package.json`; keep it exactly `MD Reader`.
 
 - The Vite CJS deprecation warning in the console is harmless — ignore it.
 - The SmartScreen warning on first install is expected (app is unsigned). Click "More info" → "Run anyway".
